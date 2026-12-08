@@ -2,6 +2,15 @@
   "pred-jetson-agx-thor": {
     "actions_ratio_median": 0.9887640449438202,
     "n_both_success": 35,
+    "actions_ratio_p10_p90": [
+      0.9473057172201301,
+      1.0188034188034187
+    ],
+    "actions_ratio_range": [
+      0.7357142857142858,
+      1.0891089108910892
+    ],
+    "actions_within_10pct": 0.9714285714285714,
     "latency_ms": 308,
     "hold": 7,
     "budget": "deadline",
@@ -56,6 +65,15 @@
   "pred-rtx-4090": {
     "actions_ratio_median": 0.9912280701754386,
     "n_both_success": 73,
+    "actions_ratio_p10_p90": [
+      0.955451290282751,
+      1.0351037851037852
+    ],
+    "actions_ratio_range": [
+      0.48427672955974843,
+      1.063157894736842
+    ],
+    "actions_within_10pct": 0.9726027397260274,
     "latency_ms": 182,
     "hold": 4,
     "budget": "deadline",
@@ -110,6 +128,9 @@
   "sweep-1500ms": {
     "actions_ratio_median": null,
     "n_both_success": 0,
+    "actions_ratio_p10_p90": null,
+    "actions_ratio_range": null,
+    "actions_within_10pct": null,
     "latency_ms": 1500,
     "hold": 30,
     "budget": "deadline",
@@ -164,6 +185,15 @@
   "sweep-1500ms-actbudget": {
     "actions_ratio_median": 1.0,
     "n_both_success": 5,
+    "actions_ratio_p10_p90": [
+      0.9689218412109979,
+      1.0
+    ],
+    "actions_ratio_range": [
+      0.9743589743589743,
+      1.0
+    ],
+    "actions_within_10pct": 1.0,
     "latency_ms": 1500,
     "hold": 30,
     "budget": "actions",
@@ -182,6 +212,15 @@
   "t4-measured": {
     "actions_ratio_median": 1.0,
     "n_both_success": 65,
+    "actions_ratio_p10_p90": [
+      0.933275713050994,
+      1.074834168133207
+    ],
+    "actions_ratio_range": [
+      0.48427672955974843,
+      1.1808510638297873
+    ],
+    "actions_within_10pct": 0.8923076923076924,
     "latency_ms": 632.0,
     "hold": 13,
     "budget": "deadline",
@@ -233,10 +272,146 @@
       ]
     }
   },
+  "emulate-630ms-actbudget": {
+    "actions_ratio_median": 0.9894725177304965,
+    "n_both_success": 32,
+    "actions_ratio_p10_p90": [
+      0.9473986312458607,
+      1.0205239273927393
+    ],
+    "actions_ratio_range": [
+      0.9292035398230089,
+      1.1123595505617978
+    ],
+    "actions_within_10pct": 0.96875,
+    "latency_ms": 630,
+    "hold": 13,
+    "budget": "actions",
+    "n": 50,
+    "stock": 0.78,
+    "observed": 0.66,
+    "predicted": 0.78,
+    "episode_agreement": 0.84,
+    "per_task_pred_obs": {
+      "0": [
+        5,
+        5
+      ],
+      "1": [
+        5,
+        3
+      ],
+      "2": [
+        5,
+        4
+      ],
+      "3": [
+        5,
+        3
+      ],
+      "4": [
+        1,
+        2
+      ],
+      "5": [
+        0,
+        0
+      ],
+      "6": [
+        5,
+        5
+      ],
+      "7": [
+        5,
+        5
+      ],
+      "8": [
+        3,
+        3
+      ],
+      "9": [
+        5,
+        3
+      ]
+    }
+  },
   "_stock_success_steps": {
     "n": 80,
     "min": 73,
     "median": 103,
     "max": 237
+  },
+  "_noise_floor": {
+    "n": 50,
+    "episode_agreement": 0.96,
+    "replicate_success": 0.88,
+    "stock_success": 0.88,
+    "mismatch_stock_only": 1,
+    "mismatch_replicate_only": 1
+  },
+  "_decomposition": {
+    "1500": {
+      "n": 5,
+      "hold": 30,
+      "stock": 1.0,
+      "action_budget": 1.0,
+      "deadline_observed": 0.0,
+      "deadline_pred_from_action_budget": 0.0,
+      "episode_agreement": 1.0,
+      "control_loss": 0.0,
+      "truncation_loss": 1.0
+    }
+  },
+  "_e3_deadline_correction": {
+    "h100-sxm": {
+      "latency_ms": 208.28004564413953,
+      "s_l": 0.79,
+      "s0_over_sl": 1.0126582278481013
+    },
+    "a10g": {
+      "latency_ms": 220.98491843465368,
+      "s_l": 0.79,
+      "s0_over_sl": 1.0126582278481013
+    },
+    "l4": {
+      "latency_ms": 226.69834476255738,
+      "s_l": 0.79,
+      "s0_over_sl": 1.0126582278481013
+    },
+    "t4": {
+      "latency_ms": 281.4205728339414,
+      "s_l": 0.79,
+      "s0_over_sl": 1.0126582278481013
+    },
+    "rtx-4090": {
+      "latency_ms": 182.01662275778864,
+      "s_l": 0.79,
+      "s0_over_sl": 1.0126582278481013
+    },
+    "rtx-5090": {
+      "latency_ms": 179.6015134464649,
+      "s_l": 0.79,
+      "s0_over_sl": 1.0126582278481013
+    },
+    "jetson-agx-thor": {
+      "latency_ms": 308.0,
+      "s_l": 0.79,
+      "s0_over_sl": 1.0126582278481013
+    },
+    "jetson-agx-orin-64gb": {
+      "latency_ms": 492.8330813979199,
+      "s_l": 0.76,
+      "s0_over_sl": 1.0526315789473684
+    },
+    "jetson-orin-nano-super": {
+      "latency_ms": 669.4722552703834,
+      "s_l": 0.54,
+      "s0_over_sl": 1.4814814814814814
+    },
+    "t4-measured-fp32": {
+      "latency_ms": 632,
+      "s_l": 0.68,
+      "s0_over_sl": 1.1764705882352942
+    }
   }
 }

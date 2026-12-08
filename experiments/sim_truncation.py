@@ -18,10 +18,62 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "experiments" / "data" / "libero_sim_episodes.txt"
+# follow-up settings run on an Apple M5 (MPS) with experiments/sim/run_local.sh, exported to the same format
+LOCAL_DIR = ROOT / "experiments" / "data" / "sim_local"
+LOCAL_DATA = ROOT / "experiments" / "data" / "libero_sim_episodes_local.txt"
 OUT = ROOT / "experiments" / "results" / "sim_truncation.json"
 H, FPS, BUDGET, ROBOSUITE_CAP = 10, 20, 280, 1000
 LATENCY_MS = {"stock": 0, "pred-rtx-4090": 182, "pred-jetson-agx-thor": 308, "sweep-1500ms": 1500,
-              "sweep-1500ms-actbudget": 1500, "emulate-630ms-actbudget": 630}
+              "sweep-1500ms-actbudget": 1500, "emulate-630ms-actbudget": 630, "stock-replicate": 0,
+              "actbudget-182ms": 182, "actbudget-308ms": 308, "actbudget-630ms": 630}
+
+
+def export_local() -> None:
+    """Convert sim_local/<setting>/task<i>/bottle_timing.json into export lines (LOCAL_DATA)."""
+    if not LOCAL_DIR.exists():
+        return
+    lines = []
+    for setting in sorted(d for d in LOCAL_DIR.iterdir() if d.is_dir()):
+        tasks = {}
+        for f in sorted(setting.glob("task*/bottle_timing.json")):
+            j = json.loads(f.read_text())
+            if not j.get("n_episodes"):
+                continue
+            eps = [f"{e['steps']}:{int(e['success'])}:{e['actions']}" for e in j["episodes"]]
+            tasks[f.parent.name[4:]] = eps + [f"ms={j['infer_ms_median']:.0f}"]
+        if tasks:
+            lines.append(f"{setting.name} {json.dumps(tasks, sort_keys=True)}")
+    LOCAL_DATA.write_text("\n".join(lines) + "\n")
+
+
+def noise_floor(runs: dict) -> dict | None:
+    """Episode-level agreement of a stock rerun (same seeds, different machine) with stock."""
+    rep, stock = runs.get("stock-replicate"), runs["stock"]
+    if not rep:
+        return None
+    n = agree = k = ks = only_stock = 0
+    for t, run in rep.items():
+        for i, e in enumerate(run["episodes"]):
+            if t in stock and i < len(stock[t]["episodes"]):
+                s = stock[t]["episodes"][i]["success"]
+                n += 1
+                agree += s == e["success"]
+                k += e["success"]
+                ks += s
+                only_stock += s and not e["success"]
+    return {"n": n, "episode_agreement": agree / n, "replicate_success": k / n, "stock_success": ks / n,
+            "mismatch_stock_only": only_stock, "mismatch_replicate_only": n - agree - only_stock}
+
+
+def deadline_correction(stock: dict, latencies: dict, budget: int = BUDGET) -> dict:
+    """s_0 / s_l from Eq. (trunc) on stock successful lengths, for each named latency (ms)."""
+    succ = [e["steps"] for t in stock.values() for e in t["episodes"] if e["success"]]
+    n_all = sum(len(t["episodes"]) for t in stock.values())
+    out = {}
+    for name, ms in latencies.items():
+        k = sum(fits(a, hold(ms), budget) for a in succ)
+        out[name] = {"latency_ms": ms, "s_l": k / n_all, "s0_over_sl": (len(succ) / k) if k else math.inf}
+    return out
 
 
 def parse(text: str) -> dict:
@@ -103,7 +155,11 @@ def analyse(runs: dict) -> dict:
                 if t in stock and i < len(stock[t]["episodes"]) and e["success"] and stock[t]["episodes"][i]["success"]:
                     a = e["actions"] if e["actions"] is not None else implied_actions(e["steps"], h)
                     d.append(a / stock[t]["episodes"][i]["steps"])
+        q = statistics.quantiles(d, n=10) if len(d) >= 2 else None
         out[name] = {"actions_ratio_median": statistics.median(d) if d else None, "n_both_success": len(d),
+                     "actions_ratio_p10_p90": (q[0], q[-1]) if q else None,
+                     "actions_ratio_range": (min(d), max(d)) if d else None,
+                     "actions_within_10pct": sum(abs(x - 1) <= 0.10 for x in d) / len(d) if d else None,
                      "latency_ms": lat, "hold": h, "budget": "actions" if action_budget else "deadline",
                      "n": n, "stock": stock_k / n if n else None, "observed": obs / n if n else None,
                      "predicted": pred / n if n else None, "episode_agreement": agree / n if n else None,
@@ -114,14 +170,79 @@ def analyse(runs: dict) -> dict:
     return out
 
 
+PAIRS = {182: ("pred-rtx-4090", "actbudget-182ms"), 308: ("pred-jetson-agx-thor", "actbudget-308ms"),
+         630: ("t4-measured", "actbudget-630ms"), 1500: ("sweep-1500ms", "sweep-1500ms-actbudget")}
+
+
+def decompose(runs: dict) -> dict:
+    """Split deadline loss into control loss (fails even with stock's action budget) and truncation.
+
+    On matched seeds: s0 = stock success, sA = action-budget success (stalls, no deadline),
+    sD = observed deadline success, and sD_hat = Eq. (trunc) applied to the action-budget run's own
+    action counts. Control loss = s0 - sA; truncation loss = sA - sD_hat.
+    """
+    stock, out = runs["stock"], {}
+    for ms, (dl_name, ab_name) in PAIRS.items():
+        dl, ab = runs.get(dl_name), runs.get(ab_name)
+        if not dl or not ab:
+            continue
+        h = hold(ms if dl_name != "t4-measured" else latency_of(dl_name, dl))
+        n = s0 = sa = sd = sd_hat = agree = 0
+        for t in ab:
+            if t not in dl or t not in stock:
+                continue
+            m = min(len(ab[t]["episodes"]), len(dl[t]["episodes"]), len(stock[t]["episodes"]))
+            for i in range(m):
+                a, d, s = ab[t]["episodes"][i], dl[t]["episodes"][i], stock[t]["episodes"][i]
+                p = a["success"] and fits(a["actions"], h)
+                n += 1
+                s0 += s["success"]
+                sa += a["success"]
+                sd += d["success"]
+                sd_hat += p
+                agree += p == d["success"]
+        if n:
+            out[ms] = {"n": n, "hold": h, "stock": s0 / n, "action_budget": sa / n, "deadline_observed": sd / n,
+                       "deadline_pred_from_action_budget": sd_hat / n, "episode_agreement": agree / n,
+                       "control_loss": (s0 - sa) / n, "truncation_loss": (sa - sd_hat) / n}
+    return out
+
+
+def e3_latencies() -> dict:
+    import csv
+    out = {}
+    with (ROOT / "experiments" / "results" / "libero_cost.csv").open() as f:
+        for row in csv.DictReader(f):
+            if row["model"] == "smolvla" and row["suite"] == "spatial" and row["mode"] == "sync" and row["scenario"] == "robot":
+                out[row["device"]] = float(row["latency_ms"])
+    return out
+
+
 def main() -> dict:
-    res = analyse(parse(DATA.read_text()))
+    export_local()
+    runs = parse(DATA.read_text())
+    if LOCAL_DATA.exists():
+        runs.update(parse(LOCAL_DATA.read_text()))
+    res = analyse({k: v for k, v in runs.items() if k != "stock-replicate"})
+    res["_noise_floor"] = noise_floor(runs)
+    res["_decomposition"] = decompose(runs)
+    res["_e3_deadline_correction"] = deadline_correction(runs["stock"], {**e3_latencies(), "t4-measured-fp32": 632})
     OUT.write_text(json.dumps(res, indent=2))
-    print("stock successful episode lengths:", res.pop("_stock_success_steps"))
+    print("stock successful episode lengths:", res["_stock_success_steps"])
+    print("noise floor:", res["_noise_floor"])
+    for ms, v in res["_decomposition"].items():
+        print(f"  decomp {ms:5d} ms h={v['hold']:2d} n={v['n']:3d} stock {v['stock']:.2f} act-budget {v['action_budget']:.2f} "
+              f"deadline obs {v['deadline_observed']:.2f} pred-from-AB {v['deadline_pred_from_action_budget']:.2f} "
+              f"agree {v['episode_agreement']:.2f} | control loss {v['control_loss']:+.2f} truncation loss {v['truncation_loss']:+.2f}")
+    for d, v in res["_e3_deadline_correction"].items():
+        print(f"  E3 {d:24s} {v['latency_ms']:6.0f} ms  s_l {v['s_l']:.2f}  s0/s_l {v['s0_over_sl']:.2f}")
     for name, r in res.items():
+        if name.startswith("_"):
+            continue
         print(f"{name:26s} {r['budget']:8s} {r['latency_ms']:6.0f} ms h={r['hold']:2d} n={r['n']:3d} "
               f"stock {r['stock']:.2f} observed {r['observed']:.2f} predicted {r['predicted']:.2f} "
-              f"episode agreement {r['episode_agreement']:.2f}  actions/stock {r['actions_ratio_median'] or float('nan'):.3f} (n={r['n_both_success']})")
+              f"episode agreement {r['episode_agreement']:.2f}  actions/stock {r['actions_ratio_median'] or float('nan'):.3f} (n={r['n_both_success']}) "
+              f"p10-p90 {r['actions_ratio_p10_p90']} range {r['actions_ratio_range']} within10% {r['actions_within_10pct']}")
     return res
 
 

@@ -99,6 +99,8 @@ def cost():
             v = a("latency_ms", model=m, device=d, mode="async", scenario="robot")
             ok = next(r["realtime_ok"] == "True" for r in rows if r["model"] == m and r["device"] == d and r["mode"] == "async")
             mark = ("*" if (m, d) in measured else "") + ("" if ok else r"$^\dagger$")
+            if (m, d) == ("smolvla", "t4"):
+                mark += r"$^\S$"  # E4: measured fp32 on Colab is 624 ms, not real-time
             cells.append("--" if not fits[(m, d)] else f"{v:.0f}{mark}")
         lat.append(f"{LABEL[m]} & " + " & ".join(cells) + r" \\")
     lat += [r"\bottomrule", r"\end{tabular}"]

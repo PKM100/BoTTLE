@@ -183,11 +183,12 @@ notebook profiles on a free T4 and runs a calibrated sweep.
 \input{e1.tex}
 
 \subsection{E2: Validation against published measurements}\label{sec:e2}
-We collected 31 published batch-1 latencies (Appendix~\ref{app:data}) for eight VLA variants on
-nine devices from model papers, the Isaac-GR00T repository~\citep{isaacgr00t} and two systems
+We collected 31 published batch-1 latencies (Appendix~\ref{app:data}; datasheet, licence and
+maintenance plan in the supplementary material) for eight VLA variants on nine devices from model papers, the Isaac-GR00T repository~\citep{isaacgr00t} and two systems
 studies~\citep{waseem2026where,xu2026hwbench}. Measurements are grouped by source and setting;
 calibration transfers only within a group, from a non-Jetson reference to every other device
-(32 ordered pairs, 18 with Jetson targets). Pairs within a group share measurements and are not
+(32 ordered pairs, 18 with Jetson targets). The 31 records fall into 13 source groups; only the 8 that
+contain a non-Jetson reference and a different target device contribute pairs. Pairs within a group share measurements and are not
 independent, and two GR00T groups contribute 18 of the 32; we therefore report 95\% confidence
 intervals from a bootstrap over the 8 groups, a group-averaged MAPE, and per-group results
 (Appendix Table~\ref{tab:groups}). No parameter is fitted to these data, so there is no
@@ -269,7 +270,8 @@ robot, 150\,W); \emph{+robot+operator} (\$35/h).
 predictor's error. We therefore run 2{,}000 Monte Carlo draws that jointly sample: latency
 multipliers from the 32 empirical E2 log-residuals of overhead-aware calibration (or
 $\pm15\%$ lognormal for measured cells), pooled although they come from 8 correlated source
-groups; per-suite success rates from Beta posteriors given the
+groups, so the draws do not preserve between-group correlation and the robust-winner
+probabilities below may be optimistic; per-suite success rates from Beta posteriors given the
 published trial counts; SmolVLA's horizon from $\{5,10,25,50\}$; the successful-episode fraction
 from $[0.4,0.8]$; power utilization $u\in[0.2,1]$; electricity \$0.08--0.30/kWh; lifetime 2--5
 years and duty 25--75\%; robot \$2.5--10/h and operator \$20--50/h; and a 0--30\,ms network round
@@ -289,7 +291,8 @@ memory.}\label{tab:cost}
 \input{tables/latency.tex}
 \caption{Per-call latency (ms, bf16, eager PyTorch). *: published measurement; others: overhead-
 calibrated prediction. $^\dagger$: not real-time in asynchronous mode at 20\,Hz ($\ell > H/f$),
-so the robot stalls between chunks.}\label{tab:latency}
+so the robot stalls between chunks. $^\S$: as deployed in E4 (fp32 checkpoint on Colab), SmolVLA
+measures 624\,ms on the T4 and is not real-time (\S\ref{sec:e4}).}\label{tab:latency}
 \end{table}
 
 \paragraph{The software stack reorders latency, not cost per success.} With all models on eager
@@ -413,8 +416,10 @@ and Eq.~\ref{eq:trunc} does not apply to it.
 
 \paragraph{A prospective latency check.} The same runs give an unplanned out-of-sample test of
 the predictor. \bottle{} predicted 281\,ms for SmolVLA on a T4 in E3, which assumes half
-precision; the checkpoint runs in fp32, for which it predicts 399\,ms. The measured median is
-624\,ms (task medians 605--687\,ms), $1.56\times$ the fp32 prediction ($-36\%$). This flips a
+precision; the checkpoint runs in fp32, for which it predicts 399\,ms. Emulation does not change
+the real inference call, so every Colab run measures it: the median over all task medians is
+624\,ms (range 605--687\,ms; 632\,ms in the measured-latency run alone, which sets that run's
+holds), $1.56\times$ the fp32 prediction ($-36\%$). This flips a
 decision: E3 calls SmolVLA real-time on a T4 (below the $H/f{=}500$\,ms budget), but as deployed it
 is not. The miss is outside E2's
 typical 28\% error but within its worst case; it is not part of the error distribution E3's Monte
@@ -474,8 +479,8 @@ chosen device before deployment. Making robot deployment cheaper also lowers the
 harmful applications; \bottle{} adds no new capability to the robots themselves. All data are
 compiled from public papers and model cards, and no human-subject data are involved.}
 
-\acks{This work received no external funding. The author declares no competing interests.
-Experiments used a personal laptop and Google Colab.}
+\acks{The author carried out this work independently; it received no external funding, and the
+author declares no competing interests. Experiments used a personal laptop and Google Colab.}
 
 \vskip 0.2in
 \bibliography{refs}

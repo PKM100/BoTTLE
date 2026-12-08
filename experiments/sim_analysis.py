@@ -18,6 +18,8 @@ from bottlebench.calibrate import calibrated_estimate
 from bottlebench.hardware import get_hardware
 from bottlebench.models import get_model
 
+import sim_truncation
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "experiments" / "data" / "libero_sim_runs.json"
 OUT = ROOT / "experiments" / "results"
@@ -65,6 +67,14 @@ def predict_ms(device: str, precision: str = "bf16") -> float:
 def main() -> dict:
     runs = json.loads(DATA.read_text())["settings"]
     stock = next(r for r in runs if r["name"] == "stock")
+    episodes = sim_truncation.parse(sim_truncation.DATA.read_text()).get("stock", {})
+
+    def stock_matched(n_per_task: int) -> list:
+        """Stock per-task success over the first n_per_task episodes (the same seeds as the setting)."""
+        if n_per_task >= stock["n_per_task"] or not episodes:
+            return stock["success"]
+        return [statistics.mean(e["success"] for e in episodes[t]["episodes"][:n_per_task]) if t in episodes else None
+                for t in range(10)]
     rows = []
     for r in runs:
         tasks = [i for i, s in enumerate(r["success"]) if s is not None]
@@ -72,17 +82,15 @@ def main() -> dict:
             continue
         n = r["n_per_task"] * len(tasks)
         k = round(sum(r["success"][i] for i in tasks) * r["n_per_task"])
-        if "aggregate" in r:
-            k, n = r["aggregate"]["k"], r["aggregate"]["n"]
         inf = [r["infer_ms"][i] for i in tasks]
         lat = statistics.median(inf) if r["mode"] == "measured" else r["latency_ms"]
-        stock_tasks = range(10) if "aggregate" in r else tasks
-        stock_same = round(sum(stock["success"][i] for i in stock_tasks) * stock["n_per_task"])
+        ref = stock_matched(r["n_per_task"])
+        stock_same = statistics.mean(ref[i] for i in tasks)
         rows.append({
             "name": r["name"], "mode": r["mode"], "latency_ms": lat, "hold_steps": math.ceil(lat * FPS / 1e3 - 1e-9),
             "tasks": tasks, "n": n, "k": k, "success": k / n, "ci": wilson(k, n),
-            "stock_same_tasks": stock_same / (stock["n_per_task"] * len(stock_tasks)),
-            "paired": None if r is stock else paired(stock["success"], r["success"]),
+            "stock_same_tasks": stock_same,
+            "paired": None if r is stock else paired(ref, r["success"]),
             "infer_ms_median": statistics.median(inf),
             "max_actions_in_budget": max_actions(math.ceil(lat * FPS / 1e3 - 1e-9)),
         })
