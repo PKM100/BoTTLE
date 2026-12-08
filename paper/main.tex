@@ -42,12 +42,13 @@ compute only, a \$249 Jetson Orin Nano is the cheapest device with probability $
 model that fits, although only GR00T N1.6 is real-time on it, and only marginally, but once robot time is billed desktop
 GPUs win, and (c) the long-horizon suite costs $2.4$--$4.3\times$ more per success than the
 spatial suite. A closed-loop simulation that emulates device latency shows that, for synchronous
-SmolVLA, stalls perturb individual episodes but do not detectably change the success rate from
+SmolVLA (one policy, one LIBERO suite, 10-action chunks), stalls perturb individual episodes but do not detectably change the success rate from
 182 to 1{,}500\,ms per chunk (paired differences of 0, 0 and $-4$ points from 80\% stock at 182,
 308 and 630\,ms, and 0 from a matched 78\% at 1{,}500\,ms, on the same seeds; none significant,
-though losses of up to 11 points at 630\,ms cannot be excluded). Under a
+with no equivalence margin set: CIs are $\pm5$--6 points at 182/308\,ms, $-11$ to $+3$ at 630\,ms and
+$\pm18$ at 1{,}500\,ms). Under a
 14\,s task deadline, success falls to 67\% at 630\,ms and 0\% at 1{,}500\,ms, with truncation the
-largest identified cause, and a closed-form rule predicts it within 2 points from stock episode lengths alone. \bottle{} runs on a laptop or free Colab GPU and requires no hardware purchase.
+largest component of the loss, and a closed-form rule predicts it within 2 points from stock episode lengths alone. \bottle{} runs on a laptop or free Colab GPU and requires no hardware purchase.
 \end{abstract}
 
 \begin{keywords}
@@ -93,7 +94,7 @@ released with the tool.
 hardware, separating deadline loss from control degradation. For synchronous SmolVLA, stalls
 perturb individual episodes but do not detectably change the success rate or the action counts of
 successful episodes from 182 to 1{,}500\,ms per chunk (paired differences 0, 0, $-4$ and 0 points,
-none significant); under a 14\,s deadline, success falls from 80\% to 67\%
+none significant; CIs reach $-11$ and $\pm18$ points at 630 and 1{,}500\,ms, so losses of that size are not excluded); under a 14\,s deadline, success falls from 80\% to 67\%
 at ${\sim}630$\,ms and to zero at 1{,}500\,ms, and a closed-form truncation rule
 (Eq.~\ref{eq:trunc}) predicts every setting's success within 2 points (\S\ref{sec:e4}).
 \end{enumerate}
@@ -352,7 +353,7 @@ estimands differ in how holds are budgeted. Under a \emph{deadline} budget (our 
 count against LeRobot's 280-step (14\,s) episode limit, as wall-clock time would on a robot with a
 task timeout; this measures deadline success but confounds latency with fewer opportunities to
 act. Under an \emph{action} budget every setting gets stock's 280 policy actions and holds only
-add time (robosuite still ends episodes at 1{,}000 physics steps), which isolates the effect of
+add time, which isolates the effect of
 stalls on control and matches E3's synchronous model, where latency adds $C\ell$ to the episode
 but success is unchanged. We compare \emph{stock} evaluation (physics paused,
 $\ell{=}0$) with $\ell$ set to the T4's own per-call time measured online, to \bottle's prediction
@@ -421,11 +422,12 @@ success is unchanged at 182 and 308\,ms (80\% vs.\ 80\%, CI $\pm6$ points). At 6
 exclude one of up to about 11 points. At 1{,}500\,ms success is 78\% vs.\ 78\% on the matched 50
 episodes ($\Delta{=}0$, CI $\pm18$, 4 flips each way), although single tasks swing both ways (task~5 from 0/5 to 3/5, task~9 from
 5/5 to 2/5). These are non-detections, not equivalence results: we set no
-equivalence margin, and balanced flips mean the success rate is preserved while individual
-outcomes are not. Among episodes that succeed in both runs, action counts stay close to stock's:
-the median ratio is 0.98--1.00 and 92--97\% of pairs lie within $\pm10\%$, although single pairs
+equivalence margin, and balanced observed flips leave the point estimate of the success rate
+unchanged while individual outcomes are not preserved. Conditional on success in both the action-budget run and the same-machine stock run (Table~\ref{tab:simab}), action counts stay close to stock's:
+the median ratio is 0.98--1.00 and 91--97\% of pairs lie within $\pm10\%$, although single pairs
 reach $2.6\times$ (308\,ms). Holds thus act like a
-perturbation that re-randomizes individual episodes while preserving, within our resolution, the
+perturbation that re-randomizes individual episodes without detectably changing (within the CIs above, up to
+$\pm18$ points at 1{,}500\,ms) the
 success rate and the action counts of successful episodes. This is the benign case: during a hold the robot is still and objects only settle
 under physics, nothing in the scene moves on its own, and the policy sees a fresh observation
 after every hold. Moving objects, or asynchronous execution in which the robot acts on stale
@@ -450,10 +452,11 @@ and none of the 50 matched at 308\,ms; the small drops there are episode-level n
 truncation. At
 1{,}500\,ms the deadline allows 70 actions, and the shortest successful stock episode needs 73. At
 ${\sim}630$\,ms the components can be separated, with the caveat that this chains action counts
-from the M5 with deadline outcomes from Colab (89 of 100 episodes agree): 80\% stock, 76\% with
+from the M5 with deadline outcomes from Colab (the M5-based prediction matches Colab deadline outcomes on 89 of 100 episodes): 80\% stock, 76\% with
 stalls alone ($-4$, CI $-11$ to $+3$), 70\% when Eq.~\ref{eq:trunc} is applied to those stalled
-episodes' own action counts ($-6$), and 67\% observed ($-3$ residual). Truncation is the largest
-identified component of the 13-point loss; the stall component is not significant, but its
+episodes' own action counts ($-6$), and 67\% observed ($-3$ residual). In this cross-machine arithmetic attribution, which is not
+a causal identification, truncation is the largest component of the 13-point loss and the $-3$
+residual is within cross-machine noise; the stall component is not significant, but its
 interval reaches 11 points.
 
 \paragraph{Consequence for \bottle.} For synchronous SmolVLA, closed-loop evidence supports E3's
@@ -500,8 +503,8 @@ environment waits for the policy, so E3 cannot capture latency-induced failures.
 also come from different codebases and evaluation scripts (Table~\ref{tab:success}) and are only
 approximately comparable. E4 tests the latency assumption in closed loop: synchronous stalls
 perturb individual SmolVLA episodes but do not detectably change its success rate from 182 to
-1{,}500\,ms per chunk, and truncation is the largest identified component of the loss under a
-deadline. With 10 tasks and 5--10 episodes per task, E4 cannot exclude control losses of up to
+1{,}500\,ms per chunk, and truncation is the largest component of the loss under a deadline
+in an arithmetic attribution. With 10 tasks and 5--10 episodes per task, E4 cannot exclude control losses of up to
 about 11 and 18 points at 630 and 1{,}500\,ms. It covers one
 model, one suite, scenes without independently moving objects, and synchronous execution; pure holds omit the sensor staleness
 of asynchronous execution, and deadline and action-budget runs come from different machines. E3's Monte Carlo does not include the $s_0/s_\ell$ correction

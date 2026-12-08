@@ -182,69 +182,6 @@
       ]
     }
   },
-  "sweep-1500ms-actbudget": {
-    "actions_ratio_median": 0.9907407407407407,
-    "n_both_success": 35,
-    "actions_ratio_p10_p90": [
-      0.9152482026703183,
-      1.0566208035222895
-    ],
-    "actions_ratio_range": [
-      0.7357142857142858,
-      1.2820512820512822
-    ],
-    "actions_within_10pct": 0.9428571428571428,
-    "latency_ms": 1500,
-    "hold": 30,
-    "budget": "actions",
-    "n": 50,
-    "stock": 0.78,
-    "observed": 0.78,
-    "predicted": 0.78,
-    "episode_agreement": 0.84,
-    "per_task_pred_obs": {
-      "0": [
-        5,
-        5
-      ],
-      "1": [
-        5,
-        5
-      ],
-      "2": [
-        5,
-        5
-      ],
-      "3": [
-        5,
-        4
-      ],
-      "4": [
-        1,
-        2
-      ],
-      "5": [
-        0,
-        3
-      ],
-      "6": [
-        5,
-        5
-      ],
-      "7": [
-        5,
-        5
-      ],
-      "8": [
-        3,
-        3
-      ],
-      "9": [
-        5,
-        2
-      ]
-    }
-  },
   "t4-measured": {
     "actions_ratio_median": 1.0,
     "n_both_success": 65,
@@ -557,6 +494,69 @@
       "9": [
         5,
         3
+      ]
+    }
+  },
+  "sweep-1500ms-actbudget": {
+    "actions_ratio_median": 0.9907407407407407,
+    "n_both_success": 35,
+    "actions_ratio_p10_p90": [
+      0.9152482026703183,
+      1.0566208035222895
+    ],
+    "actions_ratio_range": [
+      0.7357142857142858,
+      1.2820512820512822
+    ],
+    "actions_within_10pct": 0.9428571428571428,
+    "latency_ms": 1500,
+    "hold": 30,
+    "budget": "actions",
+    "n": 50,
+    "stock": 0.78,
+    "observed": 0.78,
+    "predicted": 0.78,
+    "episode_agreement": 0.84,
+    "per_task_pred_obs": {
+      "0": [
+        5,
+        5
+      ],
+      "1": [
+        5,
+        5
+      ],
+      "2": [
+        5,
+        5
+      ],
+      "3": [
+        5,
+        4
+      ],
+      "4": [
+        1,
+        2
+      ],
+      "5": [
+        0,
+        3
+      ],
+      "6": [
+        5,
+        5
+      ],
+      "7": [
+        5,
+        5
+      ],
+      "8": [
+        3,
+        3
+      ],
+      "9": [
+        5,
+        2
       ]
     }
   },
