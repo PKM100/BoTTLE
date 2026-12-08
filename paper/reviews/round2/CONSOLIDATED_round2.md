@@ -38,5 +38,11 @@ All referees say the round-1 fixes landed. The prospective T4 miss was praised f
 2. Finish the action-budget rerun (and Thor at n=100), fold s0/sℓ into the MC, and use the measured fp32 T4 latency.
 3. Run more models (GR00T N1.6, π0.5) and emulate async stale observations. Moonshot: a measured bill on an SO-100 arm.
 
+## Single-reviewer writing fixes applied (Dec 7)
+- Abstract: the "6 of 9" claim is scoped to the JAX vs. eager π0 anchor, and it now notes that only GR00T N1.6 is real-time on Orin Nano.
+- The MC section notes that the residuals are pooled across 8 correlated source groups.
+- Prospective check: the measured fp32 T4 latency (624 ms) is above the 500 ms real-time budget, so it flips E3's real-time verdict.
+- `experiments/sim_truncation.py` is ready for the advisor's truncation-only check; it is waiting on the per-episode export.
+
 ## STATUS
 **Not converged. One blocking experiment remains:** the action-budget rerun, which is running. Writing fixes #2–4, #6 and #7 are applied. After the rerun and the per-episode export: update E4, run the truncation-only check, decide on the MC fold-in, then run round 3.

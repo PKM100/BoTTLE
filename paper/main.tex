@@ -30,9 +30,10 @@ calibration, which transfers the unexplained time as an additive residual rather
 with accelerator throughput, reduces cross-device error to 28\% MAPE (95\% CI 19--36\%, resampling
 source groups), against a measured software-stack spread of up to $1.95\times$ for the same model
 and device. Applying \bottle{} to LIBERO with Monte Carlo uncertainty propagation, we show that
-(a) a software-stack choice that reorders latency rankings on 6 of 9 devices leaves the cheapest
-model per success unchanged, (b) counting compute only, a \$249 Jetson Orin Nano is the cheapest
-device with probability $>0.99$ for every model that fits, but once robot time is billed desktop
+(a) anchoring $\pi_0$ on a JAX-compiled rather than an eager measurement reorders latency
+rankings on 6 of 9 devices but leaves the cheapest model per success unchanged, (b) counting
+compute only, a \$249 Jetson Orin Nano is the cheapest device with probability $>0.99$ for every
+model that fits, although only GR00T N1.6 is real-time on it, but once robot time is billed desktop
 GPUs win, and (c) the long-horizon suite costs $2.4$--$4.3\times$ more per success than the
 spatial suite. A closed-loop simulation that emulates device latency, under a 14\,s task
 deadline, finds no detectable success loss for SmolVLA up to 630\,ms per chunk (point estimates
@@ -254,7 +255,8 @@ robot, 150\,W); \emph{+robot+operator} (\$35/h).
 \paragraph{Uncertainty.} Point estimates hide that many cost differences are smaller than the
 predictor's error. We therefore run 2{,}000 Monte Carlo draws that jointly sample: latency
 multipliers from the 32 empirical E2 log-residuals of overhead-aware calibration (or
-$\pm15\%$ lognormal for measured cells); per-suite success rates from Beta posteriors given the
+$\pm15\%$ lognormal for measured cells), pooled although they come from 8 correlated source
+groups; per-suite success rates from Beta posteriors given the
 published trial counts; SmolVLA's horizon from $\{5,10,25,50\}$; the successful-episode fraction
 from $[0.4,0.8]$; power utilization $u\in[0.2,1]$; electricity \$0.08--0.30/kWh; lifetime 2--5
 years and duty 25--75\%; robot \$2.5--10/h and operator \$20--50/h; and a 0--30\,ms network round
@@ -385,7 +387,9 @@ show. E4 covers SmolVLA only; we do not extrapolate it to other models.
 \paragraph{A prospective latency check.} The same runs give an unplanned out-of-sample test of
 the predictor. \bottle{} predicted 281\,ms for SmolVLA on a T4 in E3, which assumes half
 precision; the checkpoint runs in fp32, for which it predicts 399\,ms. The measured median is
-624\,ms (task medians 605--687\,ms), $1.56\times$ the fp32 prediction ($-36\%$), outside E2's
+624\,ms (task medians 605--687\,ms), $1.56\times$ the fp32 prediction ($-36\%$). This flips a
+decision: E3 calls SmolVLA real-time on a T4 (below the $H/f{=}500$\,ms budget), but as deployed it
+is not. The miss is outside E2's
 typical 28\% error but within its worst case; it is not part of the error distribution E3's Monte
 Carlo samples. Colab's two-vCPU host, whose prior may be optimistic, is a candidate for the rest of
 the gap, which we have not measured; precision is the larger lesson: a cost prediction is only as good as
