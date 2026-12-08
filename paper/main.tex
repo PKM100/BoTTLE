@@ -1,19 +1,25 @@
-\documentclass[10pt]{article}
-\usepackage[margin=0.9in]{geometry}
-\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,xcolor,caption,subcaption}
-\usepackage[numbers]{natbib}
-\newcommand{\pend}[1]{\textcolor{red}{#1}}
+\documentclass[twoside,11pt]{article}
+\usepackage[preprint]{dmlr2e}
+\usepackage{amsmath,booktabs,xcolor,caption,subcaption,lastpage}
 \captionsetup{font=small}
 \newcommand{\bottle}{\textsc{BoTTLE}}
 
-\title{\bottle: Predicting the Cost per Successful Task of Robot Foundation Models\\on Hardware You Do Not Own}
-\author{Prashanth Kumar Murali}
-\date{}
+\dmlrheading{}{2026}{1-\pageref{LastPage}}{}{}{}{Prashanth Kumar Murali}
+\ShortHeadings{BoTTLE: Cost per Successful Task of Robot Foundation Models}{Murali}
+\firstpageno{1}
+\def\openreview{\emph{under review}}
 
 \begin{document}
+
+\title{\bottle: Predicting the Cost per Successful Task of Robot Foundation Models on Hardware You Do Not Own}
+
+\author{\name Prashanth Kumar Murali \email prasmurali@microsoft.com \\
+       \addr Independent Researcher\\
+       Fremont, CA, USA}
+
 \maketitle
 
-\begin{abstract}
+\begin{abstract}%
 Vision-language-action (VLA) models are usually compared by task success rate, and occasionally by
 inference latency on one GPU. Neither answers the deployment question: \emph{what does one
 successful task cost on a given device?} Answering it today requires owning every candidate
@@ -40,6 +46,11 @@ deadline, shows that for SmolVLA, stalls delay the trajectory without changing i
 (80\% stock, 67\% at 630\,ms per chunk, 0\% at 1{,}500\,ms) is predicted within 2 points from stock
 episode lengths alone, so deadline success needs no simulation. \bottle{} runs on a laptop or free Colab GPU and requires no hardware purchase.
 \end{abstract}
+
+\begin{keywords}
+vision-language-action models, benchmarking, inference latency, roofline model, cost per success,
+edge deployment, closed-loop simulation
+\end{keywords}
 
 \section{Introduction}
 Robot foundation models are moving from research demos to deployment on embedded computers such as
@@ -337,7 +348,7 @@ add time (robosuite still ends episodes at 1{,}000 physics steps), which isolate
 stalls on control and matches E3's synchronous model, where latency adds $C\ell$ to the episode
 but success is unchanged. We compare \emph{stock} evaluation (physics paused,
 $\ell{=}0$) with $\ell$ set to the T4's own per-call time measured online, to \bottle's prediction
-for an RTX 4090 (182\,ms), to the published Jetson Thor measurement (308\,ms~\cite{waseem2026where}),
+for an RTX 4090 (182\,ms), to the published Jetson Thor measurement (308\,ms;~\citealp{waseem2026where}),
 and to a 1{,}500\,ms stress setting. Episodes use LeRobot's seeds, identical across settings
 (10 per task for the first three settings, 5 for the others). We test per-task paired
 differences against stock with a task-level bootstrap and an exact sign-flip test; with 10 tasks
@@ -451,7 +462,22 @@ synchronous SmolVLA, latency stretches trajectories without changing them, so su
 deadline follows from stock episode lengths in closed form. Code, data and
 the Colab notebook are released at \url{https://github.com/PKM100/BoTTLE}.
 
-\bibliographystyle{plainnat}
+\impact{\bottle{} lowers the cost of choosing deployment hardware for robot foundation models: a
+lab, start-up or student can compare devices without buying them, and the cost-per-success metric
+exposes energy use alongside latency. Both effects favour smaller, more efficient deployments. The
+risks are misplaced trust and misuse of the estimates. Predictions carry 19--36\% cross-device
+error and rely on published success rates measured in simulation; a deployer who treats them as
+guarantees could select hardware that misses a real-time budget, and in a physical robot a missed
+control deadline can be a safety issue. We therefore report intervals rather than point estimates,
+flag settings that are not real-time, and state that predictions should be confirmed on the
+chosen device before deployment. Making robot deployment cheaper also lowers the barrier for
+harmful applications; \bottle{} adds no new capability to the robots themselves. All data are
+compiled from public papers and model cards, and no human-subject data are involved.}
+
+\acks{This work received no external funding. The author declares no competing interests.
+Experiments used a personal laptop and Google Colab.}
+
+\vskip 0.2in
 \bibliography{refs}
 
 \appendix
