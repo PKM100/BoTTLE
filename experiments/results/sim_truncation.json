@@ -1,0 +1,242 @@
+{
+  "pred-jetson-agx-thor": {
+    "actions_ratio_median": 0.9887640449438202,
+    "n_both_success": 35,
+    "latency_ms": 308,
+    "hold": 7,
+    "budget": "deadline",
+    "n": 50,
+    "stock": 0.78,
+    "observed": 0.76,
+    "predicted": 0.78,
+    "episode_agreement": 0.86,
+    "per_task_pred_obs": {
+      "0": [
+        5,
+        5
+      ],
+      "1": [
+        5,
+        4
+      ],
+      "2": [
+        5,
+        5
+      ],
+      "3": [
+        5,
+        4
+      ],
+      "4": [
+        1,
+        2
+      ],
+      "5": [
+        0,
+        2
+      ],
+      "6": [
+        5,
+        5
+      ],
+      "7": [
+        5,
+        5
+      ],
+      "8": [
+        3,
+        3
+      ],
+      "9": [
+        5,
+        3
+      ]
+    }
+  },
+  "pred-rtx-4090": {
+    "actions_ratio_median": 0.9912280701754386,
+    "n_both_success": 73,
+    "latency_ms": 182,
+    "hold": 4,
+    "budget": "deadline",
+    "n": 100,
+    "stock": 0.8,
+    "observed": 0.77,
+    "predicted": 0.79,
+    "episode_agreement": 0.9,
+    "per_task_pred_obs": {
+      "0": [
+        10,
+        10
+      ],
+      "1": [
+        9,
+        9
+      ],
+      "2": [
+        9,
+        10
+      ],
+      "3": [
+        10,
+        8
+      ],
+      "4": [
+        5,
+        6
+      ],
+      "5": [
+        0,
+        1
+      ],
+      "6": [
+        10,
+        10
+      ],
+      "7": [
+        9,
+        8
+      ],
+      "8": [
+        8,
+        7
+      ],
+      "9": [
+        9,
+        8
+      ]
+    }
+  },
+  "sweep-1500ms": {
+    "actions_ratio_median": null,
+    "n_both_success": 0,
+    "latency_ms": 1500,
+    "hold": 30,
+    "budget": "deadline",
+    "n": 50,
+    "stock": 0.78,
+    "observed": 0.0,
+    "predicted": 0.0,
+    "episode_agreement": 1.0,
+    "per_task_pred_obs": {
+      "0": [
+        0,
+        0
+      ],
+      "1": [
+        0,
+        0
+      ],
+      "2": [
+        0,
+        0
+      ],
+      "3": [
+        0,
+        0
+      ],
+      "4": [
+        0,
+        0
+      ],
+      "5": [
+        0,
+        0
+      ],
+      "6": [
+        0,
+        0
+      ],
+      "7": [
+        0,
+        0
+      ],
+      "8": [
+        0,
+        0
+      ],
+      "9": [
+        0,
+        0
+      ]
+    }
+  },
+  "sweep-1500ms-actbudget": {
+    "actions_ratio_median": 1.0,
+    "n_both_success": 5,
+    "latency_ms": 1500,
+    "hold": 30,
+    "budget": "actions",
+    "n": 5,
+    "stock": 1.0,
+    "observed": 1.0,
+    "predicted": 1.0,
+    "episode_agreement": 1.0,
+    "per_task_pred_obs": {
+      "0": [
+        5,
+        5
+      ]
+    }
+  },
+  "t4-measured": {
+    "actions_ratio_median": 1.0,
+    "n_both_success": 65,
+    "latency_ms": 632.0,
+    "hold": 13,
+    "budget": "deadline",
+    "n": 100,
+    "stock": 0.8,
+    "observed": 0.67,
+    "predicted": 0.68,
+    "episode_agreement": 0.87,
+    "per_task_pred_obs": {
+      "0": [
+        9,
+        10
+      ],
+      "1": [
+        8,
+        8
+      ],
+      "2": [
+        9,
+        9
+      ],
+      "3": [
+        10,
+        8
+      ],
+      "4": [
+        0,
+        0
+      ],
+      "5": [
+        0,
+        2
+      ],
+      "6": [
+        8,
+        10
+      ],
+      "7": [
+        8,
+        8
+      ],
+      "8": [
+        8,
+        8
+      ],
+      "9": [
+        8,
+        4
+      ]
+    }
+  },
+  "_stock_success_steps": {
+    "n": 80,
+    "min": 73,
+    "median": 103,
+    "max": 237
+  }
+}

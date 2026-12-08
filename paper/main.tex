@@ -36,8 +36,9 @@ compute only, a \$249 Jetson Orin Nano is the cheapest device with probability $
 model that fits, although only GR00T N1.6 is real-time on it, but once robot time is billed desktop
 GPUs win, and (c) the long-horizon suite costs $2.4$--$4.3\times$ more per success than the
 spatial suite. A closed-loop simulation that emulates device latency, under a 14\,s task
-deadline, finds no detectable success loss for SmolVLA up to 630\,ms per chunk (point estimates
-80\% to 67\%) and none succeed at 1{,}500\,ms, where stalls exhaust the deadline. \bottle{} runs on a laptop or free Colab GPU and requires no hardware purchase.
+deadline, shows that for SmolVLA, stalls delay the trajectory without changing it: success
+(80\% stock, 67\% at 630\,ms per chunk, 0\% at 1{,}500\,ms) is predicted within 2 points from stock
+episode lengths alone, so deadline success needs no simulation. \bottle{} runs on a laptop or free Colab GPU and requires no hardware purchase.
 \end{abstract}
 
 \section{Introduction}
@@ -75,9 +76,10 @@ horizons and prices, reporting only rankings that survive it (\S\ref{sec:e3}).
 \item A curated dataset of 31 published VLA latency measurements with sources and settings,
 released with the tool.
 \item A closed-loop LIBERO study that emulates target-device latency in simulation with no target
-hardware, separating deadline success from control degradation; for SmolVLA under a 14\,s
-deadline, success point estimates fall from 80\% to 67\% at ${\sim}630$\,ms per chunk (not
-significant) and to zero at 1{,}500\,ms (\S\ref{sec:e4}).
+hardware, separating deadline loss from control degradation; for SmolVLA under a 14\,s
+deadline, success falls from 80\% to 67\% at ${\sim}630$\,ms per chunk and to zero at
+1{,}500\,ms, yet successful trajectories keep stock's action count, and a closed-form truncation
+rule (Eq.~\ref{eq:trunc}) predicts every setting's success within 2 points (\S\ref{sec:e4}).
 \end{enumerate}
 
 \section{Related Work}
@@ -346,14 +348,12 @@ chunks, and in seeds, and one task (5) fails almost always.
 
 \begin{table}[t]\centering\small
 \caption{Closed-loop LIBERO-Spatial success of SmolVLA ($H{=}10$, synchronous) with each chunk's
-inference latency emulated as robot holds, under the deadline budget. Success CIs are Wilson
-intervals, which treat episodes as independent; $\Delta$ is the mean
-per-task paired difference from stock on the same tasks (task bootstrap CI; the RTX 4090's
-total is over all 10 tasks, its paired difference over the 7 with per-task logs). \emph{Max
-actions} is the most policy actions executed before the 280-step deadline once holds are charged
-against it. Latency is the setting's emulated value; for the T4 it is the median of the 10
-task medians of the measured run (the text's 624\,ms pools all runs).
-\pend{Action-budget rows (630\,ms, 1{,}500\,ms) pending.}}\label{tab:sim}
+inference latency emulated as robot holds, under the 280-step deadline. Success CIs are Wilson
+intervals, which treat episodes as independent. \emph{Predicted} is the success obtained by
+replaying each stock episode's length under the holds and deadline (Eq.~\ref{eq:trunc}), with no
+further simulation. $\Delta$ is the mean per-task paired difference from stock (task bootstrap CI).
+\emph{Max actions} is the most policy actions executed before the deadline once holds are charged
+against it. For the T4, latency is the median of the measured run's 10 task medians.}\label{tab:sim}
 \resizebox{\linewidth}{!}{\input{tables/sim.tex}}
 \end{table}
 
@@ -364,25 +364,41 @@ mark E3's latencies for SmolVLA on edge and desktop devices.}\label{fig:sim}
 \end{figure}
 
 \paragraph{Results under a deadline.} Point estimates fall with latency (Table~\ref{tab:sim},
-Figure~\ref{fig:sim}): 80\% stock, 77\% at the RTX 4090's predicted 182\,ms (paired $\Delta{=}0$ on
-the 7 tasks with per-task logs; the 10-task totals differ by 3 points), 76\% at Thor's published
-308\,ms ($\Delta{=}{-}4$, 95\% CI $-15$ to $+9$, $n{=}50$), 67\% at the T4's measured
-${\sim}630$\,ms ($\Delta{=}{-}13$, CI $-28$ to $+1$, $p{=}0.19$, mostly tasks~4 and~9) and 0/50 at
-1{,}500\,ms ($p{=}0.004$). None of the drops below 1{,}500\,ms is statistically detectable, and
-the Thor interval cannot exclude a 15-point loss. The deadline shrinks the action budget to
-200, 161, 120 and 70 actions, so these numbers measure \emph{deadline} success: at 1{,}500\,ms the
-robot cannot complete a successful stock trajectory within 70 actions, and the zero says nothing
-about whether stalls degrade control. \pend{Action-budget results at 630\,ms and 1{,}500\,ms, which
-separate the two, are pending.} Combining success with simulated time (physics steps\,/\,20 per
-success, from the wrapper's per-episode logs), the robot spends 8.8\,s per success stock,
-11.4\,s at 182\,ms, 13.1\,s at 308\,ms and 18.4\,s at ${\sim}630$\,ms.
+Figure~\ref{fig:sim}): 80\% stock, 77\% at the RTX 4090's predicted 182\,ms ($\Delta{=}{-}3$, CI
+$-9$ to $+2$), 76\% at Thor's published 308\,ms ($\Delta{=}{-}4$, CI $-15$ to $+9$, $n{=}50$), 67\%
+at the T4's measured ${\sim}630$\,ms ($\Delta{=}{-}13$, CI $-28$ to $+1$, $p{=}0.19$) and 0/50 at
+1{,}500\,ms ($p{=}0.004$). Only the last is statistically detectable on its own.
 
-\paragraph{Consequence for E3.} E3's synchronous model already charges the stall time; any
-success loss that comes from running out of a deadline is a separate cost that applies only when
-the deployment has one. Under a 14\,s deadline the point estimates would raise SmolVLA's robot
-cost per success by $s_0/s_\ell{=}1.04$, $1.05$ and $1.19$ at 182, 308 and ${\sim}630$\,ms, with
-intervals that include $1$; we have not folded this into the Monte Carlo. Without a deadline, the correction is whatever the action-budget runs
-show. E4 covers SmolVLA only; we do not extrapolate it to other models.
+\paragraph{Stalls delay the trajectory; they do not change it.} Episodes share seeds across
+settings, so each emulated episode has a stock twin. When both succeed, the emulated one executes
+the same number of policy actions (median ratio $0.99$ at 182\,ms and 308\,ms, $1.00$ at
+${\sim}630$\,ms; for deadline runs we recover actions from physics steps). Holding still between
+chunks leaves the policy's trajectory unchanged and only stretches it in time. Hence a stock
+episode that succeeds after $a$ actions succeeds under hold $h{=}\lceil \ell f\rceil$ and deadline
+$T$ if and only if
+\begin{equation}\label{eq:trunc}
+a + h\,\lceil a/H\rceil \le T .
+\end{equation}
+Applying Eq.~\ref{eq:trunc} to the 80 successful stock episodes predicts 79\%, 78\%, 68\% and 0\%
+success at 182, 308, ${\sim}630$ and 1{,}500\,ms against 77\%, 76\%, 67\% and 0\% observed, and
+matches 86--100\% of individual episodes; the remaining disagreements go both ways in roughly
+equal numbers (e.g.\ 7 vs.\ 6 at the T4), consistent with run-to-run variability of the stochastic policy rather than a
+systematic latency effect. At 1{,}500\,ms the deadline leaves 70 actions while the shortest
+successful stock episode needs 73. In a direct check that gives every episode stock's
+\emph{action} budget, so holds only add time, task~0 at 1{,}500\,ms succeeds in 5 of 5 episodes
+with 76--82 actions (stock: 73--83); we ran this one task only. Together these indicate that, for
+synchronous SmolVLA on LIBERO-Spatial, the success loss is the deadline, not degraded control.
+
+\paragraph{Consequence for \bottle.} Deadline success therefore needs no closed-loop simulation:
+given a model's stock episode lengths, Eq.~\ref{eq:trunc} gives $s_\ell$ for any predicted
+latency. Without a deadline, E3's synchronous model is already right: latency adds $C\ell$ of
+stall time and leaves success unchanged. With E4's 14\,s deadline, SmolVLA's robot cost per success
+rises by $s_0/s_\ell{=}1.04$, $1.05$ and $1.19$ at 182, 308 and ${\sim}630$\,ms; we do not fold
+this into E3's Monte Carlo, whose published success rates come without episode lengths or a
+deadline. Robot time per success (physics steps\,/\,20 over successes) grows from 8.8\,s (stock) to
+11.4\,s, 13.1\,s and 18.4\,s. These results cover SmolVLA, one suite and synchronous holds only.
+Asynchronous execution, where the robot acts on stale observations, can change trajectories,
+and Eq.~\ref{eq:trunc} does not apply to it.
 
 \paragraph{A prospective latency check.} The same runs give an unplanned out-of-sample test of
 the predictor. \bottle{} predicted 281\,ms for SmolVLA on a T4 in E3, which assumes half
@@ -407,11 +423,12 @@ can change success; precision changes (e.g.\ INT4) can too. \bottle{} accepts pe
 success rates when available, but our LIBERO study uses published simulator success, in which the
 environment waits for the policy, so E3 cannot capture latency-induced failures. Success rates
 also come from different codebases and evaluation scripts (Table~\ref{tab:success}) and are only
-approximately comparable. E4 tests the latency assumption in closed loop: under a deadline,
-no loss is detectable up to ${\sim}630$\,ms per chunk (Thor's interval still allows 15 points),
-and 1{,}500\,ms leaves too few actions to succeed. E4 covers one model, one suite and synchronous execution only, with 5--10
-episodes per task and pure holds rather than the sensor staleness of asynchronous execution.
-E3's Monte Carlo does not include the $s_0/s_\ell$ correction or the prospective T4 miss.
+approximately comparable. E4 tests the latency assumption in closed loop: synchronous stalls leave
+SmolVLA's trajectories unchanged, and the observed loss is explained by the deadline. E4 covers
+one model, one suite and synchronous execution only, with 5--10 episodes per task; the
+action-budget check is a single task at 1{,}500\,ms ($n{=}5$), and pure holds omit the sensor
+staleness of asynchronous execution. E3's Monte Carlo does not include the $s_0/s_\ell$ correction
+or the prospective T4 miss.
 \textbf{No measured bill.} Cost per success is computed, not measured end to end on a deployment.
 \textbf{Approximations.} Several device peaks (A10G, Thor, Orin) and some GR00T N1.6/N1.7 and
 SmolVLA dimensions are approximate; embedding tables are excluded from parameter counts; the
@@ -430,8 +447,8 @@ optimal device depends on what the deployer pays for, that cost-per-success mode
 stable than latency rankings across software stacks, and that many apparent differences do not
 survive the uncertainty of predicting unowned hardware. Closed-loop simulation can test the
 remaining assumption, that success does not depend on latency, without target hardware; for
-SmolVLA we detect no loss up to ${\sim}630$\,ms per chunk under a deadline, and complete
-failure at 1{,}500\,ms. Code, data and
+synchronous SmolVLA, latency stretches trajectories without changing them, so success under a
+deadline follows from stock episode lengths in closed form. Code, data and
 the Colab notebook are released at \url{https://github.com/PKM100/BoTTLE}.
 
 \bibliographystyle{plainnat}

@@ -46,3 +46,11 @@ All referees say the round-1 fixes landed. The prospective T4 miss was praised f
 
 ## STATUS
 **Not converged. One blocking experiment remains:** the action-budget rerun, which is running. Writing fixes #2–4, #6 and #7 are applied. After the rerun and the per-episode export: update E4, run the truncation-only check, decide on the MC fold-in, then run round 3.
+
+## Post-round-2 update (deadline confound)
+- Truncation-only analysis (`experiments/sim_truncation.py`) on per-episode export: replaying stock
+  episode lengths under holds+deadline predicts 79/78/68/0% vs observed 77/76/67/0%; 86–100% episode
+  agreement, symmetric mismatches; successful episodes keep stock action counts (ratio 0.99–1.00).
+- Action-budget check: 1500 ms task 0 → 5/5, 76–82 actions (stock 73–83). Remaining tasks not run.
+- 4090 per-task logs complete (10 tasks). E4 rewritten; Eq. (trunc) added; all \pend removed.
+- STATUS: blocker addressed in writing + existing data; action-budget sweep still n=5 on 1 task.

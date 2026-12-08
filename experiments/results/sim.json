@@ -78,7 +78,10 @@
         3,
         4,
         5,
-        6
+        6,
+        7,
+        8,
+        9
       ],
       "n": 100,
       "k": 77,
@@ -89,15 +92,15 @@
       ],
       "stock_same_tasks": 0.8,
       "paired": {
-        "n_tasks": 7,
-        "mean": 3.96508223080413e-18,
+        "n_tasks": 10,
+        "mean": -0.030000000000000002,
         "ci": [
-          -0.07142857142857141,
-          0.05714285714285714
+          -0.08999999999999998,
+          0.020000000000000004
         ],
-        "p": 1.0
+        "p": 0.53125
       },
-      "infer_ms_median": 624.4,
+      "infer_ms_median": 624.0,
       "max_actions_in_budget": 200
     },
     {
@@ -176,23 +179,23 @@
     }
   ],
   "t4": {
-    "measured_ms": 624.3,
+    "measured_ms": 624.05,
     "measured_range": [
       605.1,
       687.3
     ],
-    "n_task_medians": 47,
+    "n_task_medians": 50,
     "pred_fp16_ms": 281.4205728339414,
     "pred_fp32_ms": 399.01420290686673,
-    "ratio_fp16": 2.218387922791922,
-    "ratio_fp32": 1.5646059600182123
+    "ratio_fp16": 2.217499572670669,
+    "ratio_fp32": 1.563979415904798
   },
   "devices": {
     "rtx-4090": {
       "label": "RTX 4090",
       "pred_ms": 182.01662275778864,
       "measured": false,
-      "pred_ms_x_t4ratio": 403.7834776732516
+      "pred_ms_x_t4ratio": 403.62178318435474
     },
     "jetson-agx-thor": {
       "label": "Thor",
@@ -204,13 +207,13 @@
       "label": "AGX Orin",
       "pred_ms": 492.8330813979199,
       "measured": false,
-      "pred_ms_x_t4ratio": 1093.2949557254738
+      "pred_ms_x_t4ratio": 1092.8571473978566
     },
     "jetson-orin-nano-super": {
       "label": "Orin Nano",
       "pred_ms": 669.4722552703834,
       "measured": false,
-      "pred_ms_x_t4ratio": 1485.1491657360891
+      "pred_ms_x_t4ratio": 1484.5544399769442
     }
   }
 }

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import math
+import statistics
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,11 +53,18 @@ def fits(stock_steps: int, h: int, budget: int = BUDGET) -> bool:
     return stock_steps + h * math.ceil(stock_steps / H) <= budget
 
 
+def implied_actions(steps: int, h: int) -> int:
+    """Invert steps = a + h * ceil(a / H) for a successful episode (exact for fixed h)."""
+    a = 0
+    while a + h * math.ceil(a / H) < steps:
+        a += 1
+    return a
+
+
 def latency_of(name: str, tasks: dict) -> float:
     if name in LATENCY_MS:
         return LATENCY_MS[name]
-    ms = sorted(t["infer_ms"] for t in tasks.values() if t["infer_ms"] is not None)
-    return ms[len(ms) // 2]
+    return statistics.median(t["infer_ms"] for t in tasks.values() if t["infer_ms"] is not None)
 
 
 def analyse(runs: dict) -> dict:
@@ -88,7 +96,15 @@ def analyse(runs: dict) -> dict:
             per_task[t] = (k_pred, k_obs)
         stock_k = sum(stock[t]["episodes"][i]["success"] for t in tasks if t in stock
                       for i in range(min(len(tasks[t]["episodes"]), len(stock[t]["episodes"]))))
-        out[name] = {"latency_ms": lat, "hold": h, "budget": "actions" if action_budget else "deadline",
+        # successful episodes whose stock counterpart also succeeded: did the trajectory change?
+        d = []
+        for t, run in tasks.items():
+            for i, e in enumerate(run["episodes"]):
+                if t in stock and i < len(stock[t]["episodes"]) and e["success"] and stock[t]["episodes"][i]["success"]:
+                    a = e["actions"] if e["actions"] is not None else implied_actions(e["steps"], h)
+                    d.append(a / stock[t]["episodes"][i]["steps"])
+        out[name] = {"actions_ratio_median": statistics.median(d) if d else None, "n_both_success": len(d),
+                     "latency_ms": lat, "hold": h, "budget": "actions" if action_budget else "deadline",
                      "n": n, "stock": stock_k / n if n else None, "observed": obs / n if n else None,
                      "predicted": pred / n if n else None, "episode_agreement": agree / n if n else None,
                      "per_task_pred_obs": per_task}
@@ -105,7 +121,7 @@ def main() -> dict:
     for name, r in res.items():
         print(f"{name:26s} {r['budget']:8s} {r['latency_ms']:6.0f} ms h={r['hold']:2d} n={r['n']:3d} "
               f"stock {r['stock']:.2f} observed {r['observed']:.2f} predicted {r['predicted']:.2f} "
-              f"episode agreement {r['episode_agreement']:.2f}")
+              f"episode agreement {r['episode_agreement']:.2f}  actions/stock {r['actions_ratio_median'] or float('nan'):.3f} (n={r['n_both_success']})")
     return res
 
 

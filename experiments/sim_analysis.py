@@ -126,10 +126,14 @@ LABEL = {"stock": "Stock (physics paused)", "t4-measured": "T4, measured per cal
 
 
 def write_table(rows: list[dict]) -> None:
-    lines = [r"\begin{tabular}{lrrrrcc}", r"\toprule",
-             r"Setting & Latency & Holds & Max actions & $n$ & Success [95\% CI] & $\Delta$ vs.\ stock, same tasks [95\% CI] \\",
+    trunc_f = OUT / "sim_truncation.json"
+    trunc = json.loads(trunc_f.read_text()) if trunc_f.exists() else {}
+    lines = [r"\begin{tabular}{lrrrrccc}", r"\toprule",
+             r"Setting & Latency & Holds & Max actions & $n$ & Success [95\% CI] & Predicted & "
+             r"$\Delta$ vs.\ stock, same tasks [95\% CI] \\",
              r"\midrule"]
     for r in sorted(rows, key=lambda r: r["latency_ms"]):
+        pred = f"{100 * trunc[r['name']]['predicted']:.0f}" if r["name"] in trunc else "--"
         pr = r["paired"]
         if pr is None:
             delta = "--"
@@ -138,7 +142,7 @@ def write_table(rows: list[dict]) -> None:
             if pr["n_tasks"] != 10:
                 delta += f" ({pr['n_tasks']} tasks)"
         lines.append(f"{LABEL.get(r['name'], r['name'])} & {r['latency_ms']:.0f}\\,ms & {r['hold_steps']} & {r['max_actions_in_budget']} & {r['n']} & "
-                     f"{100 * r['success']:.0f} [{100 * r['ci'][0]:.0f}, {100 * r['ci'][1]:.0f}] & {delta} \\\\")
+                     f"{100 * r['success']:.0f} [{100 * r['ci'][0]:.0f}, {100 * r['ci'][1]:.0f}] & {pred} & {delta} \\\\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     (ROOT / "paper" / "tables" / "sim.tex").write_text("\n".join(lines) + "\n")
 

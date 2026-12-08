@@ -1,5 +1,5 @@
 {
- "_about": "Closed-loop LIBERO-Spatial runs of lerobot/smolvla_libero (rev a24f1f38) on a Colab T4 with notebooks/bottle_libero_sim.ipynb (H=10, 20 Hz, seed 1000). Per-task success fraction and median per-chunk inference time, transcribed from the notebook's per-task log lines. null = not yet run. Episodes per task in n_per_task.",
+ "_about": "Closed-loop LIBERO-Spatial runs of lerobot/smolvla_libero (rev a24f1f38) on a Colab T4 with notebooks/bottle_libero_sim.ipynb (H=10, 20 Hz, seed 1000). Per-task success fraction and median per-chunk inference time, transcribed from the notebook's per-task log lines. null = not yet run. Episodes per task in n_per_task. Per-episode steps/success are in libero_sim_episodes.txt (exported from Drive).",
  "settings": [
   {
    "name": "stock",
@@ -74,9 +74,9 @@
     0.6,
     0.1,
     1.0,
-    null,
-    null,
-    null
+    0.8,
+    0.7,
+    0.8
    ],
    "infer_ms": [
     605.1,
@@ -86,15 +86,10 @@
     617.3,
     623.0,
     628.4,
-    null,
-    null,
-    null
-   ],
-   "aggregate": {
-    "k": 77,
-    "n": 100,
-    "_note": "tasks 7-9 total 23/30 from the notebook summary table; per-task values not transcribed"
-   }
+    624,
+    624,
+    614
+   ]
   },
   {
    "name": "pred-jetson-agx-thor",
