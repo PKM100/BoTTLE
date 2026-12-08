@@ -7,7 +7,7 @@ gripper command) for ceil(latency * fps) physics steps before executing it. By d
 consume the episode's step budget, like wall-clock time would on a real robot
 (``--bottle.budget=steps``); ``--bottle.budget=actions`` gives every setting stock's budget of
 policy actions instead, isolating the effect of stalls on control from running out of time. (In
-LIBERO the underlying robosuite env still ends episodes at 1000 physics steps.)
+LIBERO the wrapper lifts robosuite's 1000-physics-step horizon so that every setting can reach 280 actions.)
 
     --bottle.mode=none        stock behaviour (physics paused); only records timing
     --bottle.mode=measured    hold for the latency measured on *this* GPU, call by call
@@ -122,7 +122,12 @@ def patch_env(env_cls) -> None:
     def reset(self, *args, **kwargs):
         self._bottle_t, self._bottle_a, self._bottle_grip = 0, 0, -1.0
         STATE["pending_hold"], STATE["calls_this_episode"] = 0, 0
-        return orig_reset(self, *args, **kwargs)
+        out = orig_reset(self, *args, **kwargs)
+        inner = getattr(getattr(self, "_env", None), "env", None)
+        if STATE["budget"] == "actions" and inner is not None and hasattr(inner, "horizon"):
+            # holds only add time: lift robosuite's 1000-step horizon so every setting can reach 280 actions
+            inner.horizon = max(inner.horizon, 10_000)
+        return out
 
     def finish(self, info, truncated):
         STATE["episodes"].append({"task_id": getattr(self, "task_id", None), "steps": self._bottle_t, "actions": self._bottle_a,

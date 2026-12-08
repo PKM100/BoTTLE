@@ -74,8 +74,8 @@
       56.55175352168255,
       100.0
     ],
-    "eval_s": 61.092220067977905,
-    "eval_ep_s": 12.218444204330444,
+    "eval_s": 60.79864478111267,
+    "eval_ep_s": 12.159729146957398,
     "video_paths": [
       "experiments/data/sim_local/sweep-1500ms-actbudget/task7/videos/libero_spatial_7/eval_episode_0.mp4",
       "experiments/data/sim_local/sweep-1500ms-actbudget/task7/videos/libero_spatial_7/eval_episode_1.mp4",

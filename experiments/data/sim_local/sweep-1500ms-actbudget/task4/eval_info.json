@@ -9,21 +9,21 @@
           0.0,
           1.0,
           0.0,
-          1.0
+          0.0
         ],
         "max_rewards": [
           1.0,
           0.0,
           1.0,
           0.0,
-          1.0
+          0.0
         ],
         "successes": [
           true,
           false,
           true,
           false,
-          true
+          false
         ],
         "video_paths": [
           "experiments/data/sim_local/sweep-1500ms-actbudget/task4/videos/libero_spatial_4/eval_episode_0.mp4",
@@ -35,24 +35,24 @@
         "predicted_video_paths": []
       },
       "n_episodes": 5,
-      "n_success": 3,
-      "pc_success": 60.0,
+      "n_success": 2,
+      "pc_success": 40.0,
       "pc_success_ci95": [
-        23.072428127601302,
-        88.2379225767352
+        11.762077423264799,
+        76.92757187239869
       ]
     }
   ],
   "per_group": {
     "libero_spatial": {
-      "avg_sum_reward": 0.6,
-      "avg_max_reward": 0.6,
-      "pc_success": 60.0,
+      "avg_sum_reward": 0.4,
+      "avg_max_reward": 0.4,
+      "pc_success": 40.0,
       "n_episodes": 5,
-      "n_success": 3,
+      "n_success": 2,
       "pc_success_ci95": [
-        23.072428127601302,
-        88.2379225767352
+        11.762077423264799,
+        76.92757187239869
       ],
       "video_paths": [
         "experiments/data/sim_local/sweep-1500ms-actbudget/task4/videos/libero_spatial_4/eval_episode_0.mp4",
@@ -65,17 +65,17 @@
     }
   },
   "overall": {
-    "avg_sum_reward": 0.6,
-    "avg_max_reward": 0.6,
-    "pc_success": 60.0,
+    "avg_sum_reward": 0.4,
+    "avg_max_reward": 0.4,
+    "pc_success": 40.0,
     "n_episodes": 5,
-    "n_success": 3,
+    "n_success": 2,
     "pc_success_ci95": [
-      23.072428127601302,
-      88.2379225767352
+      11.762077423264799,
+      76.92757187239869
     ],
-    "eval_s": 89.64892482757568,
-    "eval_ep_s": 17.929784965515136,
+    "eval_s": 108.46202802658081,
+    "eval_ep_s": 21.692405796051027,
     "video_paths": [
       "experiments/data/sim_local/sweep-1500ms-actbudget/task4/videos/libero_spatial_4/eval_episode_0.mp4",
       "experiments/data/sim_local/sweep-1500ms-actbudget/task4/videos/libero_spatial_4/eval_episode_1.mp4",
