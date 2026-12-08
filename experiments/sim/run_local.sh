@@ -23,7 +23,7 @@ run() {  # name mode ms budget n task
 mkdir -p "$OUT"
 for t in 0 1 2 3 4 5 6 7 8 9; do run emulate-630ms-actbudget emulate 630 actions 5 $t; done
 for t in 0 1 2 3 4 5 6 7 8 9; do run stock-replicate none 0 steps 10 $t; done
-for t in 1 2 3 4 5 6 7 8 9; do run sweep-1500ms-actbudget emulate 1500 actions 5 $t; done
+for t in 0 1 2 3 4 5 6 7 8 9; do run sweep-1500ms-actbudget emulate 1500 actions 5 $t; done
 # dose-response under the action budget (n=10; the 630 ms rerun also checks determinism vs. the n=5 run)
 for t in 0 1 2 3 4 5 6 7 8 9; do run actbudget-182ms emulate 182 actions 10 $t; done
 for t in 0 1 2 3 4 5 6 7 8 9; do run actbudget-308ms emulate 308 actions 10 $t; done

@@ -164,8 +164,20 @@ def write_figure(rows: list[dict], devices: dict, t4: dict) -> None:
     x = [r["latency_ms"] for r in rows]
     y = [100 * r["success"] for r in rows]
     err = [[100 * (r["success"] - r["ci"][0]) for r in rows], [100 * (r["ci"][1] - r["success"]) for r in rows]]
-    ax.errorbar(x, y, yerr=err, fmt="o-", color="C0", capsize=3, lw=1.2, ms=4)
+    ax.errorbar(x, y, yerr=err, fmt="o-", color="C0", capsize=3, lw=1.2, ms=4, label="deadline (14 s, Colab T4)")
+    trunc = ROOT / "experiments" / "results" / "sim_truncation.json"
+    ab = json.loads(trunc.read_text()).get("_same_machine_action_budget", {}) if trunc.exists() else {}
+    if ab:  # same-machine action-budget runs (Apple M5): stalls only, no deadline
+        pts = [(0.0, ab[next(iter(ab))]["stock"], 100)] + [(v["latency_ms"], v["action_budget"], v["n"]) for v in ab.values()]
+        pts.sort()
+        ci = [wilson(round(s_ * n), n) for _, s_, n in pts]
+        ax.errorbar([p_[0] + 15 for p_ in pts], [100 * p_[1] for p_ in pts],
+                    yerr=[[100 * (p_[1] - c[0]) for p_, c in zip(pts, ci)], [100 * (c[1] - p_[1]) for p_, c in zip(pts, ci)]],
+                    fmt="s--", color="C1", capsize=3, lw=1.0, ms=3.5, label="action budget (stalls only, M5)")
+    ax.legend(fontsize=6.5, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, frameon=False)
     for r in rows:
+        if r["name"] in ("pred-rtx-4090", "pred-jetson-agx-thor"):  # crowded; the dotted device lines identify them
+            continue
         ax.annotate(LABEL.get(r["name"], r["name"]).split(" (")[0].split(",")[0], (r["latency_ms"], 100 * r["success"]),
                     textcoords="offset points", xytext=(4, 5), fontsize=6.5)
     for d, v in devices.items():

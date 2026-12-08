@@ -218,6 +218,71 @@ def e3_latencies() -> dict:
     return out
 
 
+AB_SETTINGS = ["actbudget-182ms", "actbudget-308ms", "actbudget-630ms", "sweep-1500ms-actbudget"]
+TABLE = ROOT / "paper" / "tables" / "sim_actbudget.tex"
+
+
+def same_machine(runs: dict, seed: int = 0) -> dict:
+    """Action-budget settings vs. a stock run on the same machine (M5), episode-paired by seed.
+
+    Isolates the effect of stalls on control: every setting has stock's 280-action budget, holds only add time.
+    """
+    import itertools
+    import random
+
+    ref, out = runs.get("stock-replicate"), {}
+    if not ref:
+        return out
+    rng = random.Random(seed)
+    for name in AB_SETTINGS:
+        run = runs.get(name)
+        if not run:
+            continue
+        d, both, ref_only, ab_only, n, k_ab, k_ref, ratios = [], 0, 0, 0, 0, 0, 0, []
+        for t in sorted(run, key=int):
+            if t not in ref:
+                continue
+            pairs = list(zip(ref[t]["episodes"], run[t]["episodes"]))
+            for r, e in pairs:
+                n += 1
+                k_ab += e["success"]
+                k_ref += r["success"]
+                both += r["success"] and e["success"]
+                ref_only += r["success"] and not e["success"]
+                ab_only += e["success"] and not r["success"]
+                if r["success"] and e["success"]:
+                    ratios.append(e["actions"] / r["actions"])
+            d.append(sum(e["success"] - r["success"] for r, e in pairs) / len(pairs))
+        m = len(d)
+        boot = sorted(sum(rng.choice(d) for _ in range(m)) / m for _ in range(10000))
+        obs = abs(sum(d))
+        p = sum(abs(sum(sg * x for sg, x in zip(signs, d))) >= obs - 1e-12
+                for signs in itertools.product((1, -1), repeat=m)) / 2 ** m
+        ratios.sort()
+        q = statistics.quantiles(ratios, n=10) if len(ratios) > 1 else [float("nan")] * 9
+        out[name] = {"latency_ms": LATENCY_MS[name], "hold": hold(LATENCY_MS[name]), "tasks": m, "n": n,
+                     "stock": k_ref / n, "action_budget": k_ab / n, "delta": sum(d) / m,
+                     "delta_ci95": [boot[250], boot[9749]], "p_signflip": p,
+                     "flips_stock_only": ref_only, "flips_stall_only": ab_only,
+                     "actions_ratio_median": statistics.median(ratios), "actions_ratio_p10_p90": [q[0], q[8]],
+                     "actions_within_10pct": sum(abs(r - 1) <= 0.1 for r in ratios) / len(ratios),
+                     "actions_exact": sum(r == 1 for r in ratios) / len(ratios), "n_both_success": both}
+    return out
+
+
+def write_table(sm: dict) -> None:
+    rows = []
+    for name, v in sm.items():
+        lo, hi = v["delta_ci95"]
+        rows.append(f"{v['latency_ms']:,.0f} & {v['hold']} & {v['tasks']} & {v['n']} & {100 * v['stock']:.0f}\\% & "
+                    f"{100 * v['action_budget']:.0f}\\% & ${100 * v['delta']:+.0f}$ [${100 * lo:+.0f}$, ${100 * hi:+.0f}$] & "
+                    f"{v['p_signflip']:.2f} & {v['flips_stock_only']}/{v['flips_stall_only']} & "
+                    f"{v['actions_ratio_median']:.2f} [{v['actions_ratio_p10_p90'][0]:.2f}, {v['actions_ratio_p10_p90'][1]:.2f}] \\\\")
+    TABLE.write_text("\\begin{tabular}{rrrrrrlrcl}\\toprule\n"
+                     "Latency (ms) & Hold & Tasks & $n$ & Stock & Stalled & $\\Delta$ [95\\% CI] & $p$ & Flips & Actions/stock [p10, p90] \\\\\n"
+                     "\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n")
+
+
 def main() -> dict:
     export_local()
     runs = parse(DATA.read_text())
@@ -227,7 +292,14 @@ def main() -> dict:
     res["_noise_floor"] = noise_floor(runs)
     res["_decomposition"] = decompose(runs)
     res["_e3_deadline_correction"] = deadline_correction(runs["stock"], {**e3_latencies(), "t4-measured-fp32": 632})
+    res["_same_machine_action_budget"] = same_machine(runs)
+    write_table(res["_same_machine_action_budget"])
     OUT.write_text(json.dumps(res, indent=2))
+    for name, v in res["_same_machine_action_budget"].items():
+        print(f"  same-machine {name:24s} n={v['n']:3d} stock {v['stock']:.2f} stalled {v['action_budget']:.2f} "
+              f"delta {v['delta']:+.3f} {[round(x, 3) for x in v['delta_ci95']]} p={v['p_signflip']:.3f} "
+              f"flips {v['flips_stock_only']}/{v['flips_stall_only']} ratio {v['actions_ratio_median']:.3f} "
+              f"within10 {v['actions_within_10pct']:.2f} exact {v['actions_exact']:.2f}")
     print("stock successful episode lengths:", res["_stock_success_steps"])
     print("noise floor:", res["_noise_floor"])
     for ms, v in res["_decomposition"].items():

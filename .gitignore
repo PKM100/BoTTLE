@@ -7,3 +7,4 @@ dist/
 /results/
 .simvenv/
 experiments/data/sim_local/**/videos/
+experiments/data/sim_local/*.log

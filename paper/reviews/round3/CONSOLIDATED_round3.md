@@ -51,3 +51,10 @@ too much.
 ## STATUS
 Not converged: 3× Minor, 1× Accept. Writing fixes plus two cheap local runs (the 630 ms
 action-budget run on all tasks, and the stock replicate) should close it.
+
+## Post-round update (applied before round 4)
+- New experiment (local, Apple M5/MPS, deterministic): same-machine stock rerun + action-budget runs at 182/308/630 ms (n=100 each) and 1,500 ms (n=50).
+  Paired Δ vs same-machine stock: 0, 0, −4 [−11,+3] (p=0.47), +2 [−16,+20]. Flips balanced (6/6, 7/7, 9/5, 4/5). Cross-machine stock noise floor: 96/100 agreement (2/2).
+- An earlier n=5 630 ms action-budget run (66%) was reproduced bit-for-bit; its first 5 episodes are simply harder (the n=10 run gives 76%).
+- E4 rewritten: "stalls perturb episodes but do not detectably change success"; Eq. trunc made conditional and distributional; 630 ms decomposition 80→76→70 (pred)→67 (obs); Thor drop not attributed to truncation; s0/sℓ for E3 scoped; robot-time definition; action-ratio distribution; benign-case caveats.
+- Wrapper fix: action-budget episodes end at robosuite's physics horizon instead of crashing.

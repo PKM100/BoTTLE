@@ -67,6 +67,12 @@ def parse_own_args(argv: list[str]) -> list[str]:
     return rest
 
 
+def horizon_reached(env) -> bool:
+    """robosuite raises if stepped past its 1000-step horizon (which also counts LeRobot's settle steps)."""
+    inner = getattr(getattr(env, "_env", None), "env", None)
+    return bool(getattr(inner, "done", False))
+
+
 def hold_steps(latency_s: float, fps: int) -> int:
     return math.ceil(latency_s * fps - 1e-9)
 
@@ -132,7 +138,7 @@ def patch_env(env_cls) -> None:
             obs, rew, term, _, info = orig_step(self, hold)
             self._bottle_t += 1
             STATE["hold_steps"] += 1
-            if term or (holds_count and self._bottle_t >= limit):
+            if term or horizon_reached(self) or (holds_count and self._bottle_t >= limit):
                 trunc = not term
                 finish(self, info, trunc)
                 return obs, rew, term, trunc, info
@@ -140,7 +146,8 @@ def patch_env(env_cls) -> None:
         self._bottle_t += 1
         self._bottle_a += 1
         self._bottle_grip = float(np.asarray(action).reshape(-1)[-1])
-        trunc = (not term) and (self._bottle_t if holds_count else self._bottle_a) >= limit
+        trunc = (not term) and ((self._bottle_t if holds_count else self._bottle_a) >= limit
+                                or horizon_reached(self))
         if term or trunc:
             finish(self, info, trunc)
         return obs, rew, term, trunc, info
